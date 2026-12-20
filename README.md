@@ -1,11 +1,9 @@
-# LBM Dev Hub · 팀 할 일과 내 할 일
+# LBM Dev Hub 공개 데모 소스
 
-등록, 담당자 배정, 기한 및 상태 관리를 위한 PC 화면 참고 코드입니다. 합성 예시만 포함합니다. 실제 서비스 연동, 로그인, 팀원 간 공유는 구현하지 않았습니다.
+[공개 데모](https://lbm-dev-hub-demo.sproutingmyrrh16.chatgpt.site)의 전체 프런트엔드입니다. 홈, 팀 할 일, 설계, 테스트 이력, 이슈 조사, 서버 검증과 구현 가이드를 포함합니다.
 
-- [실행 화면](https://lbm-dev-hub-demo.sproutingmyrrh16.chatgpt.site/tasks)
-- [사내 구현 가이드](17_WORK_PLANNING.md)
-- 화면·동작 소스: `tasks.html`, `tasks.js`
+1. **Code → Download ZIP**으로 받아 압축을 풉니다.
+2. 브라우저에서 `dist/index.html`을 엽니다. 외부 패키지 설치나 빌드는 필요하지 않습니다. HTTP가 필요하면 승인된 환경에서 `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist`를 실행하고 `http://127.0.0.1:8080/`을 엽니다.
+3. [사내 적용 가이드](dist/guides/14_SCREEN_HANDOFF_V4.md)와 [팀 할 일 인계](dist/guides/17_WORK_PLANNING.md)를 참고하세요. 기존 사내 시스템과 원장은 그대로 두고 한 화면씩 적용하는 것을 권장합니다.
 
-GitHub의 **Code → Download ZIP**으로 받아 압축을 푼 뒤 `tasks.html`을 엽니다. 브라우저가 로컬 파일 저장을 제한하면 승인된 로컬 정적 서버에서 열어 확인하세요. 관련 화면 링크는 공개 데모 예시이며 실제 검증 결과와 연결되지 않습니다.
-
-사내 적용 시 기존 업무 원장과 인증을 유지하고, 이 샘플은 UI 참고용으로 사용하세요.
+합성 데이터만 사용하며 사내 서버, 인증, 실제 시스템 연동은 포함하지 않습니다. 루트의 `tasks.html`은 단독 예제입니다.
