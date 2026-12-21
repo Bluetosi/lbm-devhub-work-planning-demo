@@ -22,13 +22,14 @@
   try { const raw = JSON.parse(localStorage.getItem(key)); if(Array.isArray(raw) && raw.every(r=>r&&typeof r.id==='string'&&typeof r.title==='string'&&typeof r.due==='string'&&Object.hasOwn(states,r.status))) items=raw; } catch {storageNote.textContent='이전 기록을 읽지 못해 합성 예시를 표시합니다.';}
   function node(tag,value){const e=document.createElement(tag);e.textContent=value;return e;}
   function render(){
-    const period=$('#period').value, assignee=$('#person-filter').value;
+    const period=$('#period').value, assignee=$('#person-filter').value, status=$('#status-filter').value;
     const live=items.filter(t=>t.status!=='done');
     $('#mine-count').textContent=live.filter(t=>t.assignee==='dev1'&&t.due&&t.due<=day()).length;
     $('#unassigned-count').textContent=live.filter(t=>!t.assignee).length;
     $('#review-count').textContent=live.filter(t=>t.status==='review').length;
     $('#allocation').textContent='미완료: '+Object.keys(people).map(id=>person(id)+' '+live.filter(t=>t.assignee===id).length+'건').join(' · ');
     const rows=items.filter(t=>(view==='mine'?t.assignee==='dev1':assignee==='all'||t.assignee===assignee) &&
+      (status==='all'||status===t.status) &&
       (period==='all'||(period==='none'?!t.due:t.due&&t.status!=='done'&&(period==='late'?t.due<day():t.due>=day()&&t.due<=day(7)))))
       .sort((a,b)=>(a.status==='done')-(b.status==='done')||(a.due||'9999').localeCompare(b.due||'9999')||a.id.localeCompare(b.id));
     $('#row-count').textContent=rows.length+'건';
@@ -70,5 +71,10 @@
   }));
   $('#period').addEventListener('change',render);
   $('#person-filter').addEventListener('change',render);
+  $('#status-filter').addEventListener('change',render);
+  $('#reset-filters').addEventListener('click',()=>{
+    for(const selector of ['#period','#person-filter','#status-filter'])$(selector).value='all';
+    render();
+  });
   render();
 })();
