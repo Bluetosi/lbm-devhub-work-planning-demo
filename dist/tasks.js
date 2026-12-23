@@ -52,10 +52,11 @@
     }
     $('#empty').hidden=rows.length!==0;
   }
-  const modal=$('#task-dialog'), form=$('#task-form');
+  const modal=$('#task-dialog'), form=$('#task-form'), saveError=$('#task-save-error');
   let opener;
   function open(t){
     opener=document.activeElement; editing=t?.id||null; form.reset();
+    saveError.textContent=''; $('#toast').textContent='';
     $('#form-heading').textContent=t?'할 일 수정':'할 일 등록';
     for(const name of ['title','assignee','due','status','evidence'])if(t)form.elements[name].value=t[name];
     modal.showModal();form.elements.title.focus();
@@ -66,8 +67,16 @@
     const payload=Object.fromEntries(new FormData(form)); payload.title=payload.title.trim();
     if(!payload.title){form.elements.title.focus();return;}
     const id=editing||'TASK-'+(Math.max(105,...items.map(t=>Number(t.id.slice(5))||0))+1);
-    items=editing?items.map(t=>t.id===id?{...t,...payload}:t):[...items,{id,...payload}];
-    try{localStorage.setItem(key,JSON.stringify(items));}catch{storageNote.textContent='브라우저에 저장할 수 없어 이 화면에서만 변경을 유지합니다.';}
+    const nextItems=editing?items.map(t=>t.id===id?{...t,...payload}:t):[...items,{id,...payload}];
+    try {
+      localStorage.setItem(key,JSON.stringify(nextItems));
+    } catch {
+      saveError.textContent='브라우저에 저장하지 못했습니다. 입력한 내용은 이 창에 남아 있으니 다시 저장하거나 취소하세요.';
+      form.querySelector('[type="submit"]').focus();
+      return;
+    }
+    saveError.textContent='';
+    items=nextItems;
     render();modal.close();$('#toast').textContent=id+' 저장 완료 · '+person(payload.assignee);
   });
   $('#new-task').addEventListener('click',()=>open());
