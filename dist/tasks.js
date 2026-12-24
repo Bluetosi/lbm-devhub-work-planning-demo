@@ -23,9 +23,16 @@
     {id:'TASK-105',title:'기존 회귀 결과 보존 확인',assignee:'dev3',due:'',status:'done',evidence:'tests'}
   ];
   const links={tests:'테스트 실행',issues:'이슈 조사',servers:'서버 검증',design:'설계·요구사항'};
-  let items=samples, editing=null, view='team';
+  let items=samples, editing=null, view='team', original=null, refreshAfterClose=false, saving=false;
   const storageNote=$('#storage-note');
-  try { const raw = JSON.parse(localStorage.getItem(key)); if(Array.isArray(raw) && raw.every(r=>r&&typeof r.id==='string'&&typeof r.title==='string'&&typeof r.due==='string'&&Object.hasOwn(states,r.status))) items=raw; } catch {storageNote.textContent='이전 기록을 읽지 못해 합성 예시를 표시합니다.';}
+  function readSaved(){
+    const raw=localStorage.getItem(key);
+    if(raw===null)return samples;
+    const rows=JSON.parse(raw);
+    if(!Array.isArray(rows)||!rows.every(r=>r&&typeof r.id==='string'&&typeof r.title==='string'&&typeof r.due==='string'&&Object.hasOwn(states,r.status)))throw new Error('Invalid saved tasks');
+    return rows;
+  }
+  try { items=readSaved(); } catch {storageNote.textContent='이전 기록을 읽지 못해 합성 예시를 표시합니다.';}
   function node(tag,value){const e=document.createElement(tag);e.textContent=value;return e;}
   function render(){
     const instant=new Date(), today=teamDay(instant), weekEnd=teamDay(instant,7);
@@ -55,29 +62,56 @@
   const modal=$('#task-dialog'), form=$('#task-form'), saveError=$('#task-save-error');
   let opener;
   function open(t){
-    opener=document.activeElement; editing=t?.id||null; form.reset();
+    opener=document.activeElement; editing=t?.id||null; original=t||null; refreshAfterClose=false; form.reset();
     saveError.textContent=''; $('#toast').textContent='';
     $('#form-heading').textContent=t?'할 일 수정':'할 일 등록';
     for(const name of ['title','assignee','due','status','evidence'])if(t)form.elements[name].value=t[name];
     modal.showModal();form.elements.title.focus();
   }
-  modal.addEventListener('close',()=>{if(opener?.isConnected)opener.focus();else if(editing){Array.from(document.querySelectorAll('[data-edit]')).find(b=>b.dataset.edit===editing)?.focus();if(document.activeElement===document.body)$('#new-task').focus();}});
-  form.addEventListener('submit',e=>{
+  const submit=form.querySelector('[type="submit"]'), cancel=$('#cancel-task');
+  modal.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
+  modal.addEventListener('close',()=>{
+    if(refreshAfterClose){
+      try { items=readSaved(); render(); } catch { storageNote.textContent='최신 기록을 읽지 못했습니다. 새로고침 후 다시 확인하세요.'; }
+    }
+    const replacement=Array.from(document.querySelectorAll('[data-edit]')).find(b=>b.dataset.edit===editing);
+    (opener?.isConnected?opener:replacement||$('#new-task')).focus();
+  });
+  form.addEventListener('submit',async e=>{
     e.preventDefault();
+    if(saving)return;
     const payload=Object.fromEntries(new FormData(form)); payload.title=payload.title.trim();
     if(!payload.title){form.elements.title.focus();return;}
-    const id=editing||'TASK-'+(Math.max(105,...items.map(t=>Number(t.id.slice(5))||0))+1);
-    const nextItems=editing?items.map(t=>t.id===id?{...t,...payload}:t):[...items,{id,...payload}];
-    try {
+    const save=()=>{
+      const latest=readSaved();
+      const current=latest.find(t=>t.id===editing);
+      if(editing&&JSON.stringify(current)!==JSON.stringify(original))return null;
+      const id=editing||'TASK-'+(Math.max(105,...latest.map(t=>Number(t.id.slice(5))||0))+1);
+      const nextItems=editing?latest.map(t=>t.id===id?{...t,...payload}:t):[...latest,{id,...payload}];
       localStorage.setItem(key,JSON.stringify(nextItems));
-    } catch {
+      return {id,nextItems};
+    };
+    saving=true; submit.disabled=true; cancel.disabled=true;
+    let result, failed=false;
+    try {
+      // The hosted demo serializes cooperating tabs. Without Web Locks the check is best-effort.
+      result=navigator.locks?await navigator.locks.request(key,{mode:'exclusive'},save):save();
+    } catch { failed=true; }
+    finally { saving=false; submit.disabled=false; cancel.disabled=false; }
+    if(failed){
       saveError.textContent='브라우저에 저장하지 못했습니다. 입력한 내용은 이 창에 남아 있으니 다시 저장하거나 취소하세요.';
-      form.querySelector('[type="submit"]').focus();
+      submit.focus();
+      return;
+    }
+    if(!result){
+      refreshAfterClose=true;
+      saveError.textContent='다른 탭에서 이 할 일을 변경했습니다. 입력값은 이 창에 남아 있습니다. 확인 후 취소하면 목록이 갱신됩니다. 최신 할 일을 열어 필요한 변경만 다시 입력하세요.';
+      cancel.focus();
       return;
     }
     saveError.textContent='';
-    items=nextItems;
-    render();modal.close();$('#toast').textContent=id+' 저장 완료 · '+person(payload.assignee);
+    items=result.nextItems;
+    render();modal.close();$('#toast').textContent=result.id+' 저장 완료 · '+person(payload.assignee);
   });
   $('#new-task').addEventListener('click',()=>open());
   $('#cancel-task').addEventListener('click',()=>modal.close());
