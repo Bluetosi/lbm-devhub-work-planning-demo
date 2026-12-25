@@ -49,7 +49,7 @@
     $('#row-count').textContent=rows.length+'건';
     const tbody=$('#task-rows'); tbody.replaceChildren();
     for (const t of rows){
-      const tr=document.createElement('tr');
+      const tr=document.createElement('tr'); tr.dataset.taskId=t.id;
       const name=node('th',t.title);name.scope='row';const detail=node('small',t.id);name.append(detail);
       const due=node('td',t.due||'기한 없음'); if(t.status!=='done'&&t.due&&t.due<today)due.append(node('small','기한 초과'));else if(t.status!=='done'&&t.due===today)due.append(node('small','오늘 마감'));
       const state=node('td',states[t.status]);state.dataset.status=t.status;
@@ -119,6 +119,25 @@
     view=button.dataset.view; document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
     $('#person-filter').disabled=view==='mine';render();
   }));
+  window.addEventListener('storage',e=>{
+    if(e.key!==key)return;
+    let latest;
+    try {
+      if(e.storageArea!==localStorage)return;
+      latest=readSaved();
+    } catch { return; }
+    const active=document.activeElement;
+    const row=active?.closest('#task-rows tr');
+    const control=active?.matches('[data-edit]')?'[data-edit]':active?.matches('a')?'a':null;
+    items=latest;
+    render();
+    // Only replace focus that the refreshed table removed. A dialog keeps its draft and edit baseline.
+    if(row&&!active.isConnected){
+      const replacement=Array.from($('#task-rows').rows).find(r=>r.dataset.taskId===row.dataset.taskId);
+      const target=(control&&replacement?.querySelector(control))||$('.table-scroll');
+      target.focus({preventScroll:true});
+    }
+  });
   $('#period').addEventListener('change',render);
   $('#person-filter').addEventListener('change',render);
   $('#status-filter').addEventListener('change',render);
