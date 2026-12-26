@@ -34,8 +34,10 @@
   }
   try { items=readSaved(); } catch {storageNote.textContent='이전 기록을 읽지 못해 합성 예시를 표시합니다.';}
   function node(tag,value){const e=document.createElement(tag);e.textContent=value;return e;}
-  function render(){
-    const instant=new Date(), today=teamDay(instant), weekEnd=teamDay(instant,7);
+  let displayedDay;
+  function render(instant=new Date()){
+    const today=teamDay(instant), weekEnd=teamDay(instant,7);
+    displayedDay=today;
     const period=$('#period').value, assignee=$('#person-filter').value, status=$('#status-filter').value;
     const live=items.filter(t=>t.status!=='done');
     $('#mine-count').textContent=live.filter(t=>t.assignee==='dev1'&&t.due&&t.due<=today).length;
@@ -119,28 +121,38 @@
     view=button.dataset.view; document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
     $('#person-filter').disabled=view==='mine';render();
   }));
-  window.addEventListener('storage',e=>{
-    if(e.key!==key)return;
-    let latest;
-    try {
-      if(e.storageArea!==localStorage)return;
-      latest=readSaved();
-    } catch { return; }
+  function refreshList(instant=new Date()){
     const active=document.activeElement;
     const row=active?.closest('#task-rows tr');
     const control=active?.matches('[data-edit]')?'[data-edit]':active?.matches('a')?'a':null;
-    items=latest;
-    render();
+    render(instant);
     // Only replace focus that the refreshed table removed. A dialog keeps its draft and edit baseline.
     if(row&&!active.isConnected){
       const replacement=Array.from($('#task-rows').rows).find(r=>r.dataset.taskId===row.dataset.taskId);
       const target=(control&&replacement?.querySelector(control))||$('.table-scroll');
       target.focus({preventScroll:true});
     }
+  }
+  window.addEventListener('storage',e=>{
+    if(e.key!==key)return;
+    try {
+      if(e.storageArea!==localStorage)return;
+      items=readSaved();
+    } catch { return; }
+    refreshList();
   });
-  $('#period').addEventListener('change',render);
-  $('#person-filter').addEventListener('change',render);
-  $('#status-filter').addEventListener('change',render);
+  function refreshDay(){
+    if(document.visibilityState==='hidden')return;
+    const instant=new Date();
+    if(teamDay(instant)!==displayedDay)refreshList(instant);
+  }
+  document.addEventListener('visibilitychange',refreshDay);
+  window.addEventListener('pageshow',refreshDay);
+  window.addEventListener('focus',refreshDay);
+  window.setInterval(refreshDay,15000);
+  $('#period').addEventListener('change',()=>render());
+  $('#person-filter').addEventListener('change',()=>render());
+  $('#status-filter').addEventListener('change',()=>render());
   $('#reset-filters').addEventListener('click',()=>{
     for(const selector of ['#period','#person-filter','#status-filter'])$(selector).value='all';
     render();
