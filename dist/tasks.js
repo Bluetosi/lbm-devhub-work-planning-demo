@@ -60,6 +60,7 @@
       tr.append(name,node('td',person(t.assignee)),due,state,evidence,change);tbody.append(tr);
     }
     $('#empty').hidden=rows.length!==0;
+    return rows;
   }
   const modal=$('#task-dialog'), form=$('#task-form'), saveError=$('#task-save-error');
   let opener;
@@ -113,7 +114,12 @@
     }
     saveError.textContent='';
     items=result.nextItems;
-    render();modal.close();$('#toast').textContent=result.id+' 저장 완료 · '+person(payload.assignee);
+    const visible=render().some(t=>t.id===result.id);
+    const location=visible?'':view==='mine'&&payload.assignee!=='dev1'
+      ?' · 내 할 일에는 표시되지 않습니다. 팀 할 일에서 확인하세요. 필요한 경우 필터를 초기화하세요.'
+      :' · 현재 필터로는 표시되지 않습니다. 필터를 바꾸거나 초기화해 확인하세요.';
+    modal.close();
+    $('#toast').textContent=result.id+' 저장 완료 · '+person(payload.assignee)+location;
   });
   $('#new-task').addEventListener('click',()=>open());
   $('#cancel-task').addEventListener('click',()=>modal.close());
