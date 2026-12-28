@@ -34,7 +34,24 @@
   }
   try { items=readSaved(); } catch {storageNote.textContent='이전 기록을 읽지 못해 합성 예시를 표시합니다.';}
   function node(tag,value){const e=document.createElement(tag);e.textContent=value;return e;}
-  let displayedDay;
+  const lookupForm=$('#task-lookup'), lookupInput=$('#task-key'), lookupResult=$('#task-lookup-result');
+  let lookupId=null, displayedDay;
+  function renderLookup(){
+    const match=lookupId&&items.find(t=>t.id===lookupId);
+    const message=lookupId===null?'':match
+      ? match.id+' · '+match.title+' · '+person(match.assignee)+' · '+states[match.status]
+      : /^TASK-\d+$/.test(lookupId)?'해당 업무 ID를 찾지 못했습니다.':'TASK-101처럼 전체 업무 ID를 입력하세요.';
+    if(lookupResult.textContent!==message)lookupResult.textContent=message;
+  }
+  lookupForm.addEventListener('submit',e=>{
+    e.preventDefault();
+    lookupId=lookupInput.value.trim().toUpperCase();
+    renderLookup();
+  });
+  lookupInput.addEventListener('input',()=>{
+    lookupId=null;
+    renderLookup();
+  });
   function render(instant=new Date()){
     const today=teamDay(instant), weekEnd=teamDay(instant,7);
     displayedDay=today;
@@ -60,6 +77,7 @@
       tr.append(name,node('td',person(t.assignee)),due,state,evidence,change);tbody.append(tr);
     }
     $('#empty').hidden=rows.length!==0;
+    renderLookup();
     return rows;
   }
   const modal=$('#task-dialog'), form=$('#task-form'), saveError=$('#task-save-error');
