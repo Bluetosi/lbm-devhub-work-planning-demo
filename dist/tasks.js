@@ -35,13 +35,31 @@
   try { items=readSaved(); } catch {storageNote.textContent='이전 기록을 읽지 못해 합성 예시를 표시합니다.';}
   function node(tag,value){const e=document.createElement(tag);e.textContent=value;return e;}
   const lookupForm=$('#task-lookup'), lookupInput=$('#task-key'), lookupResult=$('#task-lookup-result');
+  const related=$('#task-lookup-related'), relatedLink=$('#task-lookup-link'), noLink=$('#task-lookup-no-link');
   let lookupId=null, displayedDay;
-  function renderLookup(){
+  const dueBadge=(t,today)=>t.status==='done'||!t.due?'':t.due<today?'기한 초과':t.due===today?'오늘 마감':'';
+  const relatedKey=t=>t&&Object.hasOwn(links,t.evidence)?t.evidence:null;
+  const relatedHref=key=>'index.html#'+key;
+  function renderLookup(today=teamDay(new Date())){
     const match=lookupId&&items.find(t=>t.id===lookupId);
+    const badge=match?dueBadge(match,today):'';
     const message=lookupId===null?'':match
-      ? match.id+' · '+match.title+' · '+person(match.assignee)+' · '+states[match.status]
+      ? match.id+' · '+match.title+' · '+person(match.assignee)+' · '+states[match.status]+' · '+(match.due||'기한 없음')+(badge?' ('+badge+')':'')
       : /^TASK-\d+$/.test(lookupId)?'해당 업무 ID를 찾지 못했습니다.':'TASK-101처럼 전체 업무 ID를 입력하세요.';
     if(lookupResult.textContent!==message)lookupResult.textContent=message;
+    const key=relatedKey(match);
+    if(!key&&document.activeElement===relatedLink)lookupInput.focus({preventScroll:true});
+    related.hidden=!match;
+    relatedLink.hidden=!key;
+    noLink.hidden=!!key;
+    if(key){
+      const href=relatedHref(key);
+      if(relatedLink.getAttribute('href')!==href)relatedLink.setAttribute('href',href);
+      if(relatedLink.textContent!==links[key])relatedLink.textContent=links[key];
+    }else if(relatedLink.hasAttribute('href')){
+      relatedLink.removeAttribute('href');
+      relatedLink.textContent='';
+    }
   }
   lookupForm.addEventListener('submit',e=>{
     e.preventDefault();
@@ -70,14 +88,15 @@
     for (const t of rows){
       const tr=document.createElement('tr'); tr.dataset.taskId=t.id;
       const name=node('th',t.title);name.scope='row';const detail=node('small',t.id);name.append(detail);
-      const due=node('td',t.due||'기한 없음'); if(t.status!=='done'&&t.due&&t.due<today)due.append(node('small','기한 초과'));else if(t.status!=='done'&&t.due===today)due.append(node('small','오늘 마감'));
+      const due=node('td',t.due||'기한 없음'), badge=dueBadge(t,today);
+      if(badge)due.append(node('small',badge));
       const state=node('td',states[t.status]);state.dataset.status=t.status;
-      const evidence=node('td',''); if(Object.hasOwn(links,t.evidence)){const a=node('a',links[t.evidence]);a.href='index.html#'+t.evidence;evidence.append(a);}else evidence.textContent='연결 없음';
+      const evidence=node('td',''); const key=relatedKey(t); if(key){const a=node('a',links[key]);a.href=relatedHref(key);evidence.append(a);}else evidence.textContent='연결 없음';
       const change=node('td','');const button=node('button','수정');button.type='button';button.dataset.edit=t.id;button.setAttribute('aria-label',t.title+' 수정');button.addEventListener('click',()=>open(t));change.append(button);
       tr.append(name,node('td',person(t.assignee)),due,state,evidence,change);tbody.append(tr);
     }
     $('#empty').hidden=rows.length!==0;
-    renderLookup();
+    renderLookup(today);
     return rows;
   }
   const modal=$('#task-dialog'), form=$('#task-form'), saveError=$('#task-save-error');
