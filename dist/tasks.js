@@ -36,7 +36,8 @@
   function node(tag,value){const e=document.createElement(tag);e.textContent=value;return e;}
   const lookupForm=$('#task-lookup'), lookupInput=$('#task-key'), lookupResult=$('#task-lookup-result');
   const related=$('#task-lookup-related'), relatedLink=$('#task-lookup-link'), noLink=$('#task-lookup-no-link');
-  let lookupId=null, displayedDay;
+  const showSaved=$('#show-saved-task');
+  let lookupId=null, hiddenSavedId=null, displayedDay;
   const dueBadge=(t,today)=>t.status==='done'||!t.due?'':t.due<today?'기한 초과':t.due===today?'오늘 마감':'';
   const relatedKey=t=>t&&Object.hasOwn(links,t.evidence)?t.evidence:null;
   const relatedHref=key=>'index.html#'+key;
@@ -61,10 +62,19 @@
       relatedLink.textContent='';
     }
   }
+  function lookup(value){
+    lookupId=value.trim().toUpperCase();
+    renderLookup();
+  }
   lookupForm.addEventListener('submit',e=>{
     e.preventDefault();
-    lookupId=lookupInput.value.trim().toUpperCase();
-    renderLookup();
+    lookup(lookupInput.value);
+  });
+  showSaved.addEventListener('click',()=>{
+    if(hiddenSavedId===null)return;
+    lookupInput.value=hiddenSavedId;
+    lookup(hiddenSavedId);
+    lookupInput.focus();
   });
   lookupInput.addEventListener('input',()=>{
     lookupId=null;
@@ -104,6 +114,7 @@
   function open(t){
     opener=document.activeElement; editing=t?.id||null; original=t||null; refreshAfterClose=false; form.reset();
     saveError.textContent=''; $('#toast').textContent='';
+    hiddenSavedId=null; showSaved.hidden=true;
     $('#form-heading').textContent=t?'할 일 수정':'할 일 등록';
     for(const name of ['title','assignee','due','status','evidence'])if(t)form.elements[name].value=t[name];
     modal.showModal();form.elements.title.focus();
@@ -153,8 +164,10 @@
     items=result.nextItems;
     const visible=render().some(t=>t.id===result.id);
     const location=visible?'':view==='mine'&&payload.assignee!=='dev1'
-      ?' · 내 할 일에는 표시되지 않습니다. 팀 할 일에서 확인하세요. 필요한 경우 필터를 초기화하세요.'
-      :' · 현재 필터로는 표시되지 않습니다. 필터를 바꾸거나 초기화해 확인하세요.';
+      ?' · 내 할 일에는 표시되지 않습니다. ‘저장한 할 일 보기’로 확인하세요.'
+      :' · 현재 필터로는 표시되지 않습니다. ‘저장한 할 일 보기’로 확인하세요.';
+    hiddenSavedId=visible?null:result.id;
+    showSaved.hidden=visible;
     modal.close();
     $('#toast').textContent=result.id+' 저장 완료 · '+person(payload.assignee)+location;
   });
