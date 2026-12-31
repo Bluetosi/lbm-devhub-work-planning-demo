@@ -164,8 +164,8 @@
     items=result.nextItems;
     const visible=render().some(t=>t.id===result.id);
     const location=visible?'':view==='mine'&&payload.assignee!=='dev1'
-      ?' · 내 할 일에는 표시되지 않습니다. ‘저장한 할 일 보기’로 확인하세요.'
-      :' · 현재 필터로는 표시되지 않습니다. ‘저장한 할 일 보기’로 확인하세요.';
+      ?' · 저장할 때 내 할 일에 표시되지 않았습니다. ‘저장한 할 일 보기’로 확인하세요.'
+      :' · 저장할 때 적용된 필터로는 표시되지 않았습니다. ‘저장한 할 일 보기’로 확인하세요.';
     hiddenSavedId=visible?null:result.id;
     showSaved.hidden=visible;
     modal.close();
