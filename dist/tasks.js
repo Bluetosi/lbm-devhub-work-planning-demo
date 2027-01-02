@@ -102,7 +102,7 @@
       if(badge)due.append(node('small',badge));
       const state=node('td',states[t.status]);state.dataset.status=t.status;
       const evidence=node('td',''); const key=relatedKey(t); if(key){const a=node('a',links[key]);a.href=relatedHref(key);evidence.append(a);}else evidence.textContent='연결 없음';
-      const change=node('td','');const button=node('button','수정');button.type='button';button.dataset.edit=t.id;button.setAttribute('aria-label',t.title+' 수정');button.addEventListener('click',()=>open(t));change.append(button);
+      const change=node('td','');const button=node('button','수정');button.type='button';button.dataset.edit=t.id;button.setAttribute('aria-label',t.title+' · '+t.id+' 수정');button.addEventListener('click',()=>open(t));change.append(button);
       tr.append(name,node('td',person(t.assignee)),due,state,evidence,change);tbody.append(tr);
     }
     $('#empty').hidden=rows.length!==0;
@@ -115,7 +115,7 @@
     opener=document.activeElement; editing=t?.id||null; original=t||null; refreshAfterClose=false; form.reset();
     saveError.textContent=''; $('#toast').textContent='';
     hiddenSavedId=null; showSaved.hidden=true;
-    $('#form-heading').textContent=t?'할 일 수정':'할 일 등록';
+    $('#form-heading').textContent=t?'할 일 수정 · '+t.id:'할 일 등록';
     for(const name of ['title','assignee','due','status','evidence'])if(t)form.elements[name].value=t[name];
     modal.showModal();form.elements.title.focus();
   }
